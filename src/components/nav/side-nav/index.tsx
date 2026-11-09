@@ -77,18 +77,20 @@ export default function SideNav() {
       (item) => item.key !== "/" && pathname.startsWith(item.key),
     )?.key ?? "/";
   const workspace = <InzuBrand />;
+  const initials = organization?.name.trim().split(/\s+/u).filter(Boolean).slice(0, 2).map((word) => Array.from(word)[0]).join("").toLocaleUpperCase() || "?";
   const footer = organization ? (
     <Button
       variant="secondary"
-      leadingIcon={RiBuildingLine}
       onClick={() => openOrganizationProfile()}
-      aria-label="Manage organization"
-      className="max-w-full overflow-hidden"
+      aria-label={`Manage organization: ${organization.name}`}
+      title={organization.name}
+      className="inzu-organization-button max-w-full overflow-hidden"
     >
-      <span className="truncate">{organization.name}</span>
+      <span className="inzu-organization-name block max-w-32 truncate">{organization.name}</span>
+      <span className="inzu-organization-initials" aria-hidden="true">{initials}</span>
     </Button>
   ) : (
-    <span className="text-caption-1-regular text-text-tertiary">
+    <span className="inzu-sidebar-footer-label text-caption-1-regular text-text-tertiary">
       Your property workspace
     </span>
   );

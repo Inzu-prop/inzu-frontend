@@ -5,6 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Container from "@/components/container";
+import { ListFilters } from "@/components/list-filters";
+import { ListError } from "@/components/list-error";
+import { Chip } from "@/components/base/badges/chip";
 import { RequireOrganization } from "@/components/require-organization";
 import { SkeletonCards } from "@/components/inzu-skeleton";
 import { useInzuApi } from "@/hooks/use-inzu-api";
@@ -12,13 +15,6 @@ import { ApiError } from "@/lib/api";
 import type { PropertyListItem, PropertyStatus, PropertyType } from "@/lib/api";
 
 const LIST_TIMEOUT_MS = 15000;
-
-const STATUS_STYLES: Record<PropertyStatus, { bg: string; color: string }> = {
-  active:           { bg: "rgba(144,180,148,0.12)", color: "#90B494" },
-  inactive:         { bg: "rgba(144,180,148,0.06)", color: "rgba(245,247,246,0.4)" },
-  under_construction: { bg: "rgba(130,93,66,0.12)", color: "#825D42" },
-  for_sale:         { bg: "rgba(144,180,148,0.06)", color: "rgba(245,247,246,0.5)" },
-};
 
 const STATUS_LABELS: Record<PropertyStatus, string> = {
   active: "Active",
@@ -44,6 +40,7 @@ export default function PropertiesPage() {
   const [data, setData] = useState<PropertyListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [revision, setRevision] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<PropertyStatus | "all">("all");
   const timedOutRef = useRef(false);
@@ -77,7 +74,7 @@ export default function PropertiesPage() {
       cancelled = true;
       clearTimeout(timeoutId);
     };
-  }, [api.properties]);
+  }, [api.properties, revision]);
 
   const filtered = (data ?? []).filter((p) => {
     const q = search.toLowerCase();
@@ -101,7 +98,7 @@ export default function PropertiesPage() {
   return (
     <RequireOrganization>
       <Container className="py-6">
-        <div className="mb-5 flex items-center justify-between">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold tracking-tight">Properties</h1>
             {data && (
@@ -117,54 +114,13 @@ export default function PropertiesPage() {
 
         {/* Search + filter — only shown once data is loaded */}
         {data && data.length > 0 && (
-          <div className="mb-5 flex flex-wrap items-center gap-3">
-            <input
-              type="search"
-              placeholder="Search properties…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{
-                flex: "1 1 200px",
-                minWidth: 0,
-                height: 34,
-                borderRadius: 8,
-                border: "1px solid hsl(var(--border))",
-                background: "hsl(var(--background))",
-                padding: "0 12px",
-                fontSize: 13,
-                outline: "none",
-                color: "inherit",
-              }}
-            />
-            <div className="flex gap-1 flex-wrap">
-              {statusFilterOptions.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => setStatusFilter(opt.value)}
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 500,
-                    letterSpacing: "0.04em",
-                    padding: "4px 10px",
-                    borderRadius: 20,
-                    cursor: "pointer",
-                    transition: "background 180ms ease, color 180ms ease, border-color 180ms ease",
-                    background: statusFilter === opt.value ? "rgba(144,180,148,0.15)" : "transparent",
-                    color: statusFilter === opt.value ? "#90B494" : "hsl(var(--muted-foreground))",
-                    border: statusFilter === opt.value ? "1px solid rgba(144,180,148,0.3)" : "1px solid hsl(var(--border))",
-                  }}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <div className="mb-5"><ListFilters label="properties" search={search} onSearchChange={setSearch} options={statusFilterOptions} selected={statusFilter} onSelect={setStatusFilter} /></div>
         )}
 
         {loading && <SkeletonCards count={3} />}
 
         {error && (
-          <p className="text-sm text-destructive" role="alert">{error}</p>
+          <ListError message={error} onRetry={() => setRevision((value) => value + 1)} />
         )}
 
         {!loading && !error && data && data.length === 0 && (
@@ -184,7 +140,6 @@ export default function PropertiesPage() {
         {!loading && !error && data && filtered.length > 0 && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((item, i) => {
-              const statusStyle = STATUS_STYLES[item.status] ?? STATUS_STYLES.inactive;
               return (
                 <div
                   key={item._id}
@@ -195,25 +150,11 @@ export default function PropertiesPage() {
                     <div className="flex items-start justify-between gap-2">
                       <Link
                         href={`/properties/${item._id}`}
-                        className="text-base font-semibold leading-tight hover:underline"
+                        className="min-w-0 break-words text-base font-semibold leading-tight hover:underline"
                       >
                         {item.name}
                       </Link>
-                      <span
-                        style={{
-                          background: statusStyle.bg,
-                          color: statusStyle.color,
-                          fontSize: 10,
-                          fontWeight: 500,
-                          letterSpacing: "0.08em",
-                          textTransform: "uppercase",
-                          padding: "3px 9px",
-                          borderRadius: 20,
-                          flexShrink: 0,
-                        }}
-                      >
-                        {STATUS_LABELS[item.status]}
-                      </span>
+                      <Chip variant="caption" color={item.status === "active" ? "lime" : item.status === "under_construction" ? "yellow" : "neutral"} className="shrink-0">{STATUS_LABELS[item.status]}</Chip>
                     </div>
 
                     <p className="mt-1 text-xs text-muted-foreground">

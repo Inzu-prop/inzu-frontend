@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Container from "@/components/container";
+import { ListFilters } from "@/components/list-filters";
+import { ListError } from "@/components/list-error";
+import { Chip } from "@/components/base/badges/chip";
 import { RequireOrganization } from "@/components/require-organization";
 import { SkeletonList } from "@/components/inzu-skeleton";
 import {
@@ -69,23 +72,8 @@ function normalizeTenantsResponse(res: unknown): TenantItem[] {
 }
 
 function StatusChip({ status }: { status?: string }) {
-  const s = status?.toLowerCase();
-  let bg = "rgba(144,180,148,0.07)";
-  let color = "rgba(245,247,246,0.45)";
-  if (s === "active") { bg = "rgba(144,180,148,0.12)"; color = "#90B494"; }
-  else if (s === "blacklisted") { bg = "rgba(226,32,38,0.10)"; color = "#E22026"; }
-  else if (s === "inactive") { bg = "rgba(144,180,148,0.06)"; color = "rgba(245,247,246,0.35)"; }
-  else if (s === "prospective") { bg = "rgba(130,93,66,0.10)"; color = "#825D42"; }
-
-  return (
-    <span style={{
-      background: bg, color,
-      fontSize: 10, fontWeight: 500, letterSpacing: "0.08em",
-      textTransform: "uppercase", padding: "2px 8px", borderRadius: 20,
-    }}>
-      {status ?? "—"}
-    </span>
-  );
+  const value = status?.toLowerCase();
+  return <Chip variant="caption" color={value === "active" ? "lime" : value === "blacklisted" ? "rose" : value === "prospective" ? "yellow" : "neutral"}>{status ?? "?"}</Chip>;
 }
 
 export default function TenantsPage() {
@@ -191,7 +179,7 @@ export default function TenantsPage() {
     <RequireOrganization>
       <Container className="py-6">
         {/* Header */}
-        <div className="mb-5 flex items-center justify-between">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold tracking-tight">Tenants</h1>
             {data && (
@@ -205,38 +193,7 @@ export default function TenantsPage() {
 
         {/* Search + status filter */}
         {data && data.length > 0 && (
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <input
-              type="search"
-              placeholder="Search tenants…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{
-                flex: "1 1 200px", minWidth: 0, height: 34,
-                borderRadius: 8, border: "1px solid hsl(var(--border))",
-                background: "hsl(var(--background))", padding: "0 12px",
-                fontSize: 13, outline: "none", color: "inherit",
-              }}
-            />
-            <div className="flex gap-1 flex-wrap">
-              {(["all", "active", "inactive", "prospective", "blacklisted"] as const).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setStatusFilter(s)}
-                  style={{
-                    fontSize: 11, fontWeight: 500, letterSpacing: "0.04em",
-                    padding: "4px 10px", borderRadius: 20, cursor: "pointer",
-                    transition: "background 180ms ease, color 180ms ease",
-                    background: statusFilter === s ? "rgba(144,180,148,0.15)" : "transparent",
-                    color: statusFilter === s ? "#90B494" : "hsl(var(--muted-foreground))",
-                    border: statusFilter === s ? "1px solid rgba(144,180,148,0.3)" : "1px solid hsl(var(--border))",
-                  }}
-                >
-                  {s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)}
-                </button>
-              ))}
-            </div>
-          </div>
+          <div className="mb-4"><ListFilters label="tenants" search={search} onSearchChange={setSearch} options={(["all", "active", "inactive", "prospective", "blacklisted"] as const).map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }))} selected={statusFilter} onSelect={setStatusFilter} /></div>
         )}
 
         {/* Toast */}
@@ -250,19 +207,15 @@ export default function TenantsPage() {
         )}
 
         {loading && <SkeletonList rows={5} />}
-        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+        {error && <ListError message={error} onRetry={fetchTenants} />}
 
         {!loading && !error && data && data.length === 0 && (
           <div className="inzu-empty">
             <Users size={28} className="text-muted-foreground" style={{ opacity: 0.4 }} />
             <p className="text-sm text-muted-foreground">No tenants yet.</p>
-            <button
-              className="text-xs font-medium underline underline-offset-4"
-              style={{ color: "#90B494" }}
-              onClick={() => setAddOpen(true)}
-            >
+            <Button size="sm" onClick={() => setAddOpen(true)}>
               Add your first tenant
-            </button>
+            </Button>
           </div>
         )}
 
@@ -314,7 +267,7 @@ export default function TenantsPage() {
                       {assignedUnit ? (
                         <span>Unit {assignedUnit.unitNumber}</span>
                       ) : (
-                        <span style={{ color: "rgba(245,247,246,0.3)" }}>Unassigned</span>
+                        <span className="text-text-tertiary">Unassigned</span>
                       )}
                       {item.monthlyRent != null && (
                         <span style={{ fontFeatureSettings: '"tnum"' }}>

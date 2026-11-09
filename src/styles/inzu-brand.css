@@ -65,6 +65,10 @@
 .inzu-brand-wordmark { width: 52px; height: 34px; flex: none; }
 .inzu-sidebar[data-collapsed="true"] .inzu-brand-wordmark { display: none; }
 .inzu-sidebar[data-collapsed="true"] .inzu-sidebar-footer-label { display: none; }
+.inzu-organization-initials { display: none; }
+.inzu-sidebar[data-collapsed="true"] .inzu-organization-name { display: none; }
+.inzu-sidebar[data-collapsed="true"] .inzu-organization-initials { display: inline; }
+.inzu-sidebar[data-collapsed="true"] .inzu-organization-button { width: 36px; padding-inline: 0; }
 @media (prefers-reduced-motion: reduce) {
   .inzu-sidebar *, .animate-number-fade { animation: none !important; transition: none !important; }
 }

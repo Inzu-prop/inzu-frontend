@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Container from "@/components/container";
+import { SkeletonForm } from "@/components/inzu-skeleton";
 import { RequireOrganization } from "@/components/require-organization";
 import { Button } from "@/components/ui/button";
 import { useInzuApi } from "@/hooks/use-inzu-api";
@@ -277,7 +278,7 @@ export default function SettingsPage() {
   if (loading || authLoading) {
     return (
       <Container className="py-6">
-        <p className="text-sm text-muted-foreground">Loading settings…</p>
+        <div role="status" aria-label="Loading settings"><SkeletonForm /></div>
       </Container>
     );
   }

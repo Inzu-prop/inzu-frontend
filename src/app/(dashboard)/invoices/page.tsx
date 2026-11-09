@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ButtonLink } from "@/components/base/buttons/button";
 import Container from "@/components/container";
+import { ListFilters } from "@/components/list-filters";
+import { ListError } from "@/components/list-error";
+import { Chip } from "@/components/base/badges/chip";
+import { SkeletonList } from "@/components/inzu-skeleton";
 import MpesaPaymentModal from "@/components/mpesa-payment-modal";
 import { RequireOrganization } from "@/components/require-organization";
 import { Button } from "@/components/ui/button";
@@ -30,37 +34,8 @@ function formatAmount(amount?: number): string {
 
 /* ── Status badge — inzu brand tokens ────────────────────── */
 function StatusBadge({ status }: { status?: string }) {
-  const s = status?.toLowerCase();
-  let bg = "rgba(144,180,148,0.08)";
-  let color = "rgba(245,247,246,0.45)";
-
-  if (s === "paid") {
-    bg = "rgba(144,180,148,0.12)";
-    color = "#90B494";
-  } else if (s === "overdue") {
-    bg = "rgba(226,32,38,0.10)";
-    color = "#E22026";
-  } else if (s === "pending") {
-    bg = "rgba(130,93,66,0.12)";
-    color = "#825D42";
-  }
-
-  return (
-    <span
-      style={{
-        background: bg,
-        color,
-        fontSize: 10,
-        fontWeight: 500,
-        letterSpacing: "0.08em",
-        textTransform: "uppercase",
-        padding: "3px 9px",
-        borderRadius: 20,
-      }}
-    >
-      {status ?? "—"}
-    </span>
-  );
+  const value = status?.toLowerCase();
+  return <Chip variant="caption" color={value === "paid" ? "lime" : value === "overdue" ? "rose" : value === "pending" ? "yellow" : "neutral"}>{status ?? "-"}</Chip>;
 }
 
 /* ── Generate invoices panel ──────────────────────────────── */
@@ -303,78 +278,20 @@ export default function InvoicesPage() {
           />
         )}
 
-        {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
+        {loading && <div role="status" aria-label="Loading invoices"><SkeletonList rows={5} /></div>}
         {loadError && (
-          <p className="text-sm text-destructive" role="alert">
-            {loadError}
-          </p>
+          <ListError message={loadError} onRetry={fetchInvoices} />
         )}
 
         {/* Search + status filter */}
         {data && data.length > 0 && (
-          <div className="flex flex-wrap items-center gap-3">
-            <input
-              type="search"
-              placeholder="Search invoices…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{
-                flex: "1 1 200px",
-                minWidth: 0,
-                height: 34,
-                borderRadius: 8,
-                border: "1px solid hsl(var(--border))",
-                background: "hsl(var(--background))",
-                padding: "0 12px",
-                fontSize: 13,
-                outline: "none",
-                color: "inherit",
-              }}
-            />
-            <div className="flex flex-wrap gap-1">
-              {(["all", "pending", "paid", "overdue"] as const).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setStatusFilter(s)}
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 500,
-                    letterSpacing: "0.04em",
-                    padding: "4px 10px",
-                    borderRadius: 20,
-                    cursor: "pointer",
-                    transition: "background 180ms ease, color 180ms ease",
-                    background:
-                      statusFilter === s
-                        ? "rgba(144,180,148,0.15)"
-                        : "transparent",
-                    color:
-                      statusFilter === s
-                        ? "#90B494"
-                        : "hsl(var(--muted-foreground))",
-                    border:
-                      statusFilter === s
-                        ? "1px solid rgba(144,180,148,0.3)"
-                        : "1px solid hsl(var(--border))",
-                  }}
-                >
-                  {s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)}
-                </button>
-              ))}
-            </div>
-          </div>
+          <ListFilters label="invoices" search={search} onSearchChange={setSearch} options={(["all", "pending", "paid", "overdue"] as const).map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }))} selected={statusFilter} onSelect={setStatusFilter} />
         )}
 
         {!loading && !loadError && data && data.length === 0 && (
           <div className="inzu-empty">
             <p className="text-sm text-muted-foreground">No invoices yet.</p>
-            <button
-              className="text-xs font-medium underline underline-offset-4"
-              style={{ color: "#90B494" }}
-              onClick={() => setShowGenerate(true)}
-            >
-              Generate invoices
-            </button>
+            <Button size="sm" onClick={() => setShowGenerate(true)}>Generate invoices</Button>
           </div>
         )}
 

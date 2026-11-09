@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/base/table/table";
 import Container from "@/components/container";
+import { SkeletonList } from "@/components/inzu-skeleton";
 import { RequireOrganization } from "@/components/require-organization";
 import { useCurrentOrganizationId } from "@/hooks/use-current-organization-id";
 import { useInzuApi } from "@/hooks/use-inzu-api";
@@ -104,12 +105,7 @@ function PaymentsRegister() {
         </header>
 
         {loading && (
-          <p
-            role="status"
-            className="text-body-regular text-text-secondary py-6"
-          >
-            Loading payments…
-          </p>
+          <div role="status" aria-label="Loading payments"><SkeletonList rows={5} /></div>
         )}
         {error && (
           <section
@@ -135,6 +131,7 @@ function PaymentsRegister() {
             <p className="text-body-regular text-text-secondary mt-1">
               Payment requests remain available from the invoice register.
             </p>
+            <ButtonLink href="/invoices" variant="secondary" size="small" className="mt-4">Find an invoice</ButtonLink>
           </section>
         )}
         {!loading && !error && data && data.length > 0 && (

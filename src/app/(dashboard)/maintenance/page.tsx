@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
 import Container from "@/components/container";
+import { ListError } from "@/components/list-error";
 import { RequireOrganization } from "@/components/require-organization";
 import { SkeletonList } from "@/components/inzu-skeleton";
 import {
@@ -32,32 +34,6 @@ type Ticket = {
 };
 
 type Priority = "low" | "medium" | "high" | "urgent";
-
-const PRIORITY_STYLE: Record<Priority, { color: string; bg: string }> = {
-  low:    { color: "rgba(245,247,246,0.4)",  bg: "rgba(144,180,148,0.07)" },
-  medium: { color: "#825D42",                bg: "rgba(130,93,66,0.10)" },
-  high:   { color: "#E22026",                bg: "rgba(226,32,38,0.10)" },
-  urgent: { color: "#E22026",                bg: "rgba(226,32,38,0.16)" },
-};
-
-const STATUS_STYLE: Record<string, { color: string; bg: string }> = {
-  open:        { color: "#90B494",               bg: "rgba(144,180,148,0.12)" },
-  in_progress: { color: "#825D42",               bg: "rgba(130,93,66,0.10)" },
-  resolved:    { color: "rgba(245,247,246,0.4)",  bg: "rgba(144,180,148,0.06)" },
-  closed:      { color: "rgba(245,247,246,0.3)",  bg: "rgba(144,180,148,0.04)" },
-};
-
-function Chip({ label, style: { color, bg } }: { label: string; style: { color: string; bg: string } }) {
-  return (
-    <span style={{
-      background: bg, color,
-      fontSize: 10, fontWeight: 500, letterSpacing: "0.08em",
-      textTransform: "uppercase", padding: "2px 8px", borderRadius: 20,
-    }}>
-      {label}
-    </span>
-  );
-}
 
 function normalizeTickets(res: unknown): Ticket[] {
   if (Array.isArray(res)) return res as Ticket[];
@@ -131,7 +107,7 @@ export default function MaintenancePage() {
   return (
     <RequireOrganization>
       <Container className="py-6">
-        <div className="mb-5 flex items-center justify-between">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold tracking-tight">Maintenance</h1>
             {data && (
@@ -144,19 +120,13 @@ export default function MaintenancePage() {
         </div>
 
         {loading && <SkeletonList rows={4} />}
-        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+        {error && <ListError message={error} onRetry={() => { fetchTickets(); }} />}
 
         {!loading && !error && data && data.length === 0 && (
           <div className="inzu-empty">
             <Wrench size={28} className="text-muted-foreground" style={{ opacity: 0.4 }} />
             <p className="text-sm text-muted-foreground">No maintenance tickets yet.</p>
-            <button
-              className="text-xs font-medium underline underline-offset-4"
-              style={{ color: "#90B494" }}
-              onClick={() => setNewOpen(true)}
-            >
-              Log your first ticket
-            </button>
+            <Button size="sm" onClick={() => setNewOpen(true)}>Log your first ticket</Button>
           </div>
         )}
 
@@ -166,15 +136,13 @@ export default function MaintenancePage() {
               const id = ticket._id ?? ticket.id;
               const priorityKey = (ticket.priority?.toLowerCase() ?? "medium") as Priority;
               const statusKey = ticket.status?.toLowerCase() ?? "open";
-              const priorityStyle = PRIORITY_STYLE[priorityKey] ?? PRIORITY_STYLE.medium;
-              const statusStyle = STATUS_STYLE[statusKey] ?? STATUS_STYLE.open;
 
               return (
                 <li key={id ?? ticket.title} className="inzu-row flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
                   <div className="flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium text-sm">{ticket.title ?? "Untitled"}</span>
-                      <Chip label={priorityKey} style={priorityStyle} />
+                      <Chip variant="caption" color={priorityKey === "high" || priorityKey === "urgent" ? "rose" : priorityKey === "medium" ? "yellow" : "neutral"}>{priorityKey}</Chip>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
                       {ticket.propertyName && <span>{ticket.propertyName}</span>}
@@ -188,7 +156,7 @@ export default function MaintenancePage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Chip label={ticket.status ?? "open"} style={statusStyle} />
+                    <Chip variant="caption" color={statusKey === "open" ? "lime" : statusKey === "in_progress" ? "yellow" : "neutral"}>{ticket.status ?? "open"}</Chip>
                     {id && <ButtonLink href={`/maintenance/${encodeURIComponent(id)}`} variant="secondary" size="small">View details</ButtonLink>}
                   </div>
                 </li>
